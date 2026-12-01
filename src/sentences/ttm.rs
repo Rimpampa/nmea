@@ -1,3 +1,5 @@
+use crate::decimal::Decimal;
+
 use chrono::NaiveTime;
 use nom::{
     IResult, Parser as _,
@@ -22,7 +24,7 @@ pub enum TtmReference {
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TtmAngle {
-    angle: f32,
+    angle: Decimal,
     reference: TtmReference,
 }
 
@@ -95,17 +97,17 @@ pub struct TtmData {
     /// Target number
     pub target_number: Option<u8>,
     /// Target distance
-    pub target_distance: Option<f32>,
+    pub target_distance: Option<Decimal>,
     /// Bearing from own ship
     pub bearing_from_own_ship: Option<TtmAngle>,
     /// Target speed
-    pub target_speed: Option<f32>,
+    pub target_speed: Option<Decimal>,
     /// Target course
     pub target_course: Option<TtmAngle>,
     /// Distance of closest-point-of-approach
-    pub distance_of_cpa: Option<f32>,
+    pub distance_of_cpa: Option<Decimal>,
     /// Time to closest-point-of-approach
-    pub time_to_cpa: Option<f32>,
+    pub time_to_cpa: Option<Decimal>,
     /// Unit used for speed and distance
     pub speed_or_distance_unit: Option<TtmDistanceUnit>,
     /// Target name
@@ -138,25 +140,24 @@ fn do_parse_ttm(i: &str) -> IResult<&str, TtmData> {
     let (i, _) = char(',').parse(i)?;
 
     let (i, target_distance) =
-        opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+        opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, bearing_from_own_ship) = parse_ttm_angle(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, target_speed) =
-        opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+        opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, target_course) = parse_ttm_angle(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, distance_of_cpa) =
-        opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+        opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
-    let (i, time_to_cpa) =
-        opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+    let (i, time_to_cpa) = opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, unit_char) = opt(one_of("KNS")).parse(i)?;
@@ -226,7 +227,7 @@ fn do_parse_ttm(i: &str) -> IResult<&str, TtmData> {
 }
 
 fn parse_ttm_angle(i: &str) -> IResult<&str, Option<TtmAngle>> {
-    let (i, angle) = opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+    let (i, angle) = opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     let (i, reference) = opt(one_of("RT")).parse(i)?;
@@ -249,7 +250,10 @@ fn parse_ttm_angle(i: &str) -> IResult<&str, Option<TtmAngle>> {
 
 #[cfg(test)]
 mod tests {
-    use approx::assert_relative_eq;
+
+    fn dec(input: &str) -> crate::decimal::Decimal {
+        input.parse().unwrap()
+    }
 
     use super::*;
     use crate::parse::parse_nmea_sentence;
@@ -264,20 +268,20 @@ mod tests {
         })
         .unwrap();
         assert_eq!(data.target_number.unwrap(), 0);
-        assert_relative_eq!(data.target_distance.unwrap(), 0.5);
+        assert_eq!(data.target_distance.unwrap(), dec("0.5"));
 
         let bearing_from_own_ship = data.bearing_from_own_ship.unwrap();
-        assert_relative_eq!(bearing_from_own_ship.angle, 187.5,);
+        assert_eq!(bearing_from_own_ship.angle, dec("187.5"));
         assert_eq!(bearing_from_own_ship.reference, TtmReference::Theoretical);
 
-        assert_relative_eq!(data.target_speed.unwrap(), 12.0);
+        assert_eq!(data.target_speed.unwrap(), dec("12"));
 
         let target_course = data.target_course.unwrap();
-        assert_relative_eq!(target_course.angle, 17.6);
+        assert_eq!(target_course.angle, dec("17.6"));
         assert_eq!(target_course.reference, TtmReference::Theoretical);
 
-        assert_relative_eq!(data.distance_of_cpa.unwrap(), 0.0);
-        assert_relative_eq!(data.time_to_cpa.unwrap(), 1.2);
+        assert_eq!(data.distance_of_cpa.unwrap(), dec("0"));
+        assert_eq!(data.time_to_cpa.unwrap(), dec("1.2"));
         assert_eq!(
             data.speed_or_distance_unit.unwrap(),
             TtmDistanceUnit::NauticalMile
