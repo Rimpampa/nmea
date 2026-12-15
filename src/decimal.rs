@@ -283,7 +283,11 @@ pub(crate) fn parse_decimal(input: &str) -> Result<Decimal, &'static str> {
 
 /// Parses one comma-delimited NMEA field as a [`Decimal`].
 pub(crate) fn decimal(input: &str) -> nom::IResult<&str, Decimal> {
-    let end = input.find(',').unwrap_or(input.len());
+    let end = input
+        .as_bytes()
+        .iter()
+        .position(|byte| *byte == b',')
+        .unwrap_or(input.len());
     let (field, rest) = input.split_at(end);
     match parse_decimal(field) {
         Ok(value) => Ok((rest, value)),
