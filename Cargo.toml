@@ -82,6 +82,8 @@ all-sentences = ["GNSS", "waypoint", "maritime", "water", "vendor-specific", "ot
 
 ## GNSS specific sentences related to the position or speed relative to the ground
 GNSS = ["APA", "ALM", "GBS", "GGA", "GLL", "GNS", "GSA", "GST", "GSV", "RMC", "VTG"]
+## Minimal GNSS navigation preset: position, DOP, satellites, course and speed
+navigation = ["GGA", "GLL", "GNS", "GSA", "GSV", "RMC", "VTG"]
 ## Waypoint
 waypoint = ["AAM", "BOD", "BWC", "BWW", "WNC", "ZFO", "ZTG"]
 ## Maritime
