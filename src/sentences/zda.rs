@@ -124,11 +124,11 @@ fn do_parse_zda(i: &str) -> IResult<&str, ZdaData> {
     let (i, _) = comma(i)?;
     let (i, minus) = opt(char('-')).parse(i)?;
     let signum = minus.map(|_| -1).unwrap_or(1);
-    let (i, local_zone_hours) = opt(|i| parse_number_in_range::<i8>(i, 0, 13)).parse(i)?;
-    let local_zone_hours = local_zone_hours.map(|z| z * signum);
+    let (i, local_zone_hours) = opt(|i| parse_number_in_range::<u8>(i, 0, 13)).parse(i)?;
+    let local_zone_hours = local_zone_hours.map(|z| (z as i8) * signum);
     let (i, _) = comma(i)?;
-    let (i, local_zone_minutes) = opt(|i| parse_number_in_range::<i8>(i, -59, 59)).parse(i)?;
-    let local_zone_minutes = local_zone_minutes.map(|m| m * signum);
+    let (i, local_zone_minutes) = opt(|i| parse_number_in_range::<u8>(i, 0, 59)).parse(i)?;
+    let local_zone_minutes = local_zone_minutes.map(|m| (m as i8) * signum);
 
     Ok((
         i,
