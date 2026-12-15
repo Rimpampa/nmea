@@ -1,9 +1,11 @@
+use crate::decimal::Decimal;
+
+use time::{Date, Time};
 use nom::{
     IResult, Parser as _,
     character::complete::{anychar, char, one_of},
     combinator::{cond, map_res, opt},
 };
-use time::{Date, Time};
 
 use crate::{
     Error, SentenceType,
@@ -84,11 +86,11 @@ pub struct RmcData {
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_date: Option<Date>,
     pub status_of_fix: RmcStatusOfFix,
-    pub lat: Option<f64>,
-    pub lon: Option<f64>,
-    pub speed_over_ground: Option<f32>,
-    pub true_course: Option<f32>,
-    pub magnetic_variation: Option<f32>,
+    pub lat: Option<Decimal>,
+    pub lon: Option<Decimal>,
+    pub speed_over_ground: Option<Decimal>,
+    pub true_course: Option<Decimal>,
+    pub magnetic_variation: Option<Decimal>,
     pub faa_mode: Option<FaaMode>,
     pub nav_status: Option<RmcNavigationStatus>,
 }
@@ -113,10 +115,10 @@ fn do_parse_rmc(i: &str) -> IResult<&str, RmcData> {
     let (i, lat_lon) = parse_lat_lon(i)?;
     let (i, _) = char(',').parse(i)?;
     // 7.  Speed over ground, knots
-    let (i, speed_over_ground) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, speed_over_ground) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = char(',').parse(i)?;
     // 8.  Track made good, degrees true
-    let (i, true_course) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, true_course) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = char(',').parse(i)?;
     // 9.  Date, `ddmmyy`
     let (i, fix_date) = opt(parse_date).parse(i)?;
@@ -203,11 +205,14 @@ pub fn parse_rmc(sentence: NmeaSentence<'_>) -> Result<RmcData, Error<'_>> {
 
 #[cfg(test)]
 mod tests {
-    use approx::assert_relative_eq;
+
+    fn dec(input: &str) -> crate::decimal::Decimal {
+        input.parse().unwrap()
+    }
 
     use super::*;
-    use crate::parse::parse_nmea_sentence;
     use crate::sentences::utils::date_opt;
+    use crate::parse::parse_nmea_sentence;
 
     #[test]
     fn parse_rmc_v23_all_fields_have_value() {
@@ -228,16 +233,12 @@ mod tests {
         );
 
         println!("lat: {}", rmc_data.lat.unwrap());
-        assert_relative_eq!(rmc_data.lat.unwrap(), 49.0 + 16.45 / 60.);
-        println!(
-            "lon: {}, diff {}",
-            rmc_data.lon.unwrap(),
-            (rmc_data.lon.unwrap() + (123.0 + 11.12 / 60.)).abs()
-        );
-        assert_relative_eq!(rmc_data.lon.unwrap(), -(123.0 + 11.12 / 60.));
-        assert_relative_eq!(rmc_data.speed_over_ground.unwrap(), 0.5);
-        assert_relative_eq!(rmc_data.true_course.unwrap(), 54.7);
-        assert_relative_eq!(rmc_data.magnetic_variation.unwrap(), 20.3);
+        assert_eq!(rmc_data.lat.unwrap(), dec("49.274166667"));
+        println!("lon: {}", rmc_data.lon.unwrap());
+        assert_eq!(rmc_data.lon.unwrap(), dec("-123.185333333"));
+        assert_eq!(rmc_data.speed_over_ground.unwrap(), dec("0.5"));
+        assert_eq!(rmc_data.true_course.unwrap(), dec("54.7"));
+        assert_eq!(rmc_data.magnetic_variation.unwrap(), dec("20.3"));
 
         assert_eq!(rmc_data.faa_mode, Some(FaaMode::Autonomous));
         assert_eq!(rmc_data.nav_status, None);
@@ -276,19 +277,15 @@ mod tests {
             Some(date_opt(1994, 11, 19).expect("invalid time"))
         );
         println!("lat: {:?}", lat);
-        assert_relative_eq!(lat.unwrap(), 49.0 + 16.45 / 60.);
+        assert_eq!(lat.unwrap(), dec("49.274166667"));
 
-        println!(
-            "lon: {}, diff {}",
-            lon.unwrap(),
-            (lon.unwrap() + (123.0 + 11.12 / 60.)).abs()
-        );
-        assert_relative_eq!(lon.unwrap(), -(123.0 + 11.12 / 60.));
+        println!("lon: {}", lon.unwrap());
+        assert_eq!(lon.unwrap(), dec("-123.185333333"));
 
-        assert_relative_eq!(speed_over_ground.unwrap(), 0.5);
-        assert_relative_eq!(true_course.unwrap(), 54.7);
+        assert_eq!(speed_over_ground.unwrap(), dec("0.5"));
+        assert_eq!(true_course.unwrap(), dec("54.7"));
 
-        assert_relative_eq!(magnetic_variation.unwrap(), 20.3);
+        assert_eq!(magnetic_variation.unwrap(), dec("20.3"));
 
         assert_eq!(faa_mode, None);
         assert_eq!(nav_status, None);
@@ -337,11 +334,14 @@ mod tests {
             fix_time,
             Some(Time::from_hms_milli(0, 10, 31, 0).expect("invalid time"))
         );
-        assert_eq!(fix_date, Some(date_opt(2017, 1, 10).expect("invalid time")));
+        assert_eq!(
+            fix_date,
+            Some(date_opt(2017, 1, 10).expect("invalid time"))
+        );
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
-        assert_relative_eq!(lat.unwrap(), (44. + 4.13993 / 60.));
-        assert_relative_eq!(lon.unwrap(), -(121. + 18.86023 / 60.));
-        assert_relative_eq!(speed_over_ground.unwrap(), 0.146);
+        assert_eq!(lat.unwrap(), dec("44.068998833"));
+        assert_eq!(lon.unwrap(), dec("-121.314337167"));
+        assert_eq!(speed_over_ground.unwrap(), dec("0.146"));
         assert_eq!(true_course, None);
         assert_eq!(magnetic_variation, None);
         assert_eq!(faa_mode, Some(FaaMode::Autonomous));
@@ -371,13 +371,16 @@ mod tests {
             fix_time,
             Some(Time::from_hms_milli(22, 52, 7, 376).expect("invalid time"))
         );
-        assert_eq!(fix_date, Some(date_opt(2022, 11, 1).expect("invalid time")));
+        assert_eq!(
+            fix_date,
+            Some(date_opt(2022, 11, 1).expect("invalid time"))
+        );
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
-        assert_relative_eq!(lat.unwrap(), (52. + 32.067 / 60.));
-        assert_relative_eq!(lon.unwrap(), (13. + 25.658 / 60.));
-        assert_relative_eq!(speed_over_ground.unwrap(), 38.9);
-        assert_relative_eq!(true_course.unwrap(), 324.5);
-        assert_relative_eq!(magnetic_variation.unwrap(), 0.0);
+        assert_eq!(lat.unwrap(), dec("52.53445"));
+        assert_eq!(lon.unwrap(), dec("13.427633333"));
+        assert_eq!(speed_over_ground.unwrap(), dec("38.9"));
+        assert_eq!(true_course.unwrap(), dec("324.5"));
+        assert_eq!(magnetic_variation.unwrap(), dec("0"));
         assert_eq!(faa_mode, Some(FaaMode::Manual));
         assert_eq!(nav_status, Some(RmcNavigationStatus::Estimated));
     }

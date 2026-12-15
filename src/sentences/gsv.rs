@@ -120,11 +120,11 @@ pub struct GsvData {
 fn parse_gsv_sat_info(i: &str) -> IResult<&str, Option<Satellite>> {
     let (i, prn) = opt(number::<u32>).parse(i)?;
     let (i, _) = char(',').parse(i)?;
-    let (i, elevation) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, elevation) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = char(',').parse(i)?;
-    let (i, azimuth) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, azimuth) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = char(',').parse(i)?;
-    let (i, snr) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, snr) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = cond(rest_len(i)?.1 > 0, char(',')).parse(i)?;
 
     Ok((
@@ -258,6 +258,10 @@ pub fn parse_gsv(sentence: NmeaSentence<'_>) -> Result<GsvData, Error<'_>> {
 
 #[cfg(test)]
 mod tests {
+
+    fn dec(input: &str) -> crate::decimal::Decimal {
+        input.parse().unwrap()
+    }
     use super::*;
     use crate::parse_nmea_sentence;
 
@@ -385,8 +389,8 @@ mod tests {
                 gnss_type: data.gnss_type,
                 prn: 1,
                 elevation: None,
-                azimuth: Some(83.),
-                snr: Some(46.),
+                azimuth: Some(dec("83.")),
+                snr: Some(dec("46.")),
                 signal_id: None,
             }
         );
@@ -395,8 +399,8 @@ mod tests {
             Satellite {
                 gnss_type: data.gnss_type,
                 prn: 2,
-                elevation: Some(17.),
-                azimuth: Some(308.),
+                elevation: Some(dec("17.")),
+                azimuth: Some(dec("308.")),
                 snr: None,
                 signal_id: None,
             }
@@ -406,9 +410,9 @@ mod tests {
             Satellite {
                 gnss_type: data.gnss_type,
                 prn: 12,
-                elevation: Some(7.),
-                azimuth: Some(344.),
-                snr: Some(39.),
+                elevation: Some(dec("7.")),
+                azimuth: Some(dec("344.")),
+                snr: Some(dec("39.")),
                 signal_id: None,
             }
         );
@@ -417,8 +421,8 @@ mod tests {
             Satellite {
                 gnss_type: data.gnss_type,
                 prn: 14,
-                elevation: Some(22.),
-                azimuth: Some(228.),
+                elevation: Some(dec("22.")),
+                azimuth: Some(dec("228.")),
                 snr: None,
                 signal_id: None,
             }
@@ -470,9 +474,9 @@ mod tests {
             Satellite {
                 gnss_type: data.gnss_type,
                 prn: 5,
-                elevation: Some(13.4),
-                azimuth: Some(30.9),
-                snr: Some(26.8),
+                elevation: Some(dec("13.4")),
+                azimuth: Some(dec("30.9")),
+                snr: Some(dec("26.8")),
                 signal_id: Some(1),
             }
         );
@@ -481,9 +485,9 @@ mod tests {
             Satellite {
                 gnss_type: GnssType::Gps,
                 prn: 16,
-                elevation: Some(64.7),
-                azimuth: Some(258.8),
-                snr: Some(32.2),
+                elevation: Some(dec("64.7")),
+                azimuth: Some(dec("258.8")),
+                snr: Some(dec("32.2")),
                 signal_id: Some(1),
             }
         );
@@ -492,9 +496,9 @@ mod tests {
             Satellite {
                 gnss_type: GnssType::Gps,
                 prn: 18,
-                elevation: Some(67.5),
-                azimuth: Some(83.0),
-                snr: Some(31.6),
+                elevation: Some(dec("67.5")),
+                azimuth: Some(dec("83.0")),
+                snr: Some(dec("31.6")),
                 signal_id: Some(1),
             }
         );
@@ -503,8 +507,8 @@ mod tests {
             Satellite {
                 gnss_type: GnssType::Gps,
                 prn: 8,
-                elevation: Some(7.7),
-                azimuth: Some(279.8),
+                elevation: Some(dec("7.7")),
+                azimuth: Some(dec("279.8")),
                 snr: None,
                 signal_id: Some(1),
             }

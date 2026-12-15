@@ -1,3 +1,5 @@
+use crate::decimal::Decimal;
+
 use crate::{Error, SentenceType, parse::*, sentences::utils::array_string};
 
 use arrayvec::ArrayString;
@@ -22,8 +24,8 @@ use nom::{
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BodData {
-    pub bearing_true: Option<f32>,
-    pub bearing_magnetic: Option<f32>,
+    pub bearing_true: Option<Decimal>,
+    pub bearing_magnetic: Option<Decimal>,
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub to_waypoint: Option<ArrayString<TEXT_PARAMETER_MAX_LEN>>,
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
@@ -40,7 +42,7 @@ pub struct BodData {
 fn do_parse_bod(i: &str) -> Result<BodData, Error<'_>> {
     // 1. Bearing Degrees, True
     let (i, bearing_true) =
-        opt(map_res(take_until(","), crate::sentences::float::parse_f32)).parse(i)?;
+        opt(map_res(take_until(","), crate::decimal::parse_decimal)).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     // 2. T = True
@@ -48,7 +50,7 @@ fn do_parse_bod(i: &str) -> Result<BodData, Error<'_>> {
     let (i, _) = char(',').parse(i)?;
 
     // 3. Bearing Degrees, Magnetic
-    let (i, bearing_magnetic) = opt(crate::sentences::float::float32).parse(i)?;
+    let (i, bearing_magnetic) = opt(crate::decimal::decimal).parse(i)?;
     let (i, _) = char(',').parse(i)?;
 
     // 4. M = Magnetic
@@ -92,7 +94,9 @@ pub fn parse_bod(sentence: NmeaSentence<'_>) -> Result<BodData, Error<'_>> {
 #[cfg(test)]
 mod tests {
 
-    use approx::assert_relative_eq;
+    fn dec(input: &str) -> crate::decimal::Decimal {
+        input.parse().unwrap()
+    }
 
     use super::*;
 
@@ -103,8 +107,8 @@ mod tests {
         assert_eq!(sentence.checksum, 0x4A);
 
         let data = parse_bod(sentence).unwrap();
-        assert_relative_eq!(data.bearing_true.unwrap(), 97.0);
-        assert_relative_eq!(data.bearing_magnetic.unwrap(), 103.2);
+        assert_eq!(data.bearing_true.unwrap(), dec("97"));
+        assert_eq!(data.bearing_magnetic.unwrap(), dec("103.2"));
         assert_eq!(data.to_waypoint.as_deref(), Some("POINTB"));
         assert_eq!(data.from_waypoint.as_deref(), Some("POINTA"));
     }
@@ -116,8 +120,8 @@ mod tests {
         assert_eq!(sentence.checksum, 0x44);
 
         let data = parse_bod(sentence).unwrap();
-        assert_relative_eq!(data.bearing_true.unwrap(), 97.0);
-        assert_relative_eq!(data.bearing_magnetic.unwrap(), 103.2);
+        assert_eq!(data.bearing_true.unwrap(), dec("97"));
+        assert_eq!(data.bearing_magnetic.unwrap(), dec("103.2"));
         assert!(data.to_waypoint.is_none());
         assert_eq!(data.from_waypoint.as_deref(), Some("POINTA"));
     }
@@ -131,8 +135,8 @@ mod tests {
         assert_eq!(sentence.checksum, 0x47);
 
         let data = parse_bod(sentence).unwrap();
-        assert_relative_eq!(data.bearing_true.unwrap(), 97.0);
-        assert_relative_eq!(data.bearing_magnetic.unwrap(), 103.2);
+        assert_eq!(data.bearing_true.unwrap(), dec("97"));
+        assert_eq!(data.bearing_magnetic.unwrap(), dec("103.2"));
         assert_eq!(data.to_waypoint.as_deref(), Some("POINTB"));
         assert!(data.from_waypoint.is_none());
     }
@@ -144,8 +148,8 @@ mod tests {
         assert_eq!(sentence.checksum, 0x64);
         let data = parse_bod(sentence).unwrap();
 
-        assert_relative_eq!(data.bearing_true.unwrap(), 99.3);
-        assert_relative_eq!(data.bearing_magnetic.unwrap(), 105.6);
+        assert_eq!(data.bearing_true.unwrap(), dec("99.3"));
+        assert_eq!(data.bearing_magnetic.unwrap(), dec("105.6"));
         assert_eq!(data.to_waypoint.as_deref(), Some("POINTB"));
         assert!(data.from_waypoint.is_none());
     }
@@ -158,7 +162,7 @@ mod tests {
         let data = parse_bod(sentence).unwrap();
 
         assert!(data.bearing_true.is_none());
-        assert_relative_eq!(data.bearing_magnetic.unwrap(), 105.6);
+        assert_eq!(data.bearing_magnetic.unwrap(), dec("105.6"));
         assert_eq!(data.to_waypoint.as_deref(), Some("POINTB"));
         assert!(data.from_waypoint.is_none());
     }
