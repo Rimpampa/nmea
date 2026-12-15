@@ -1,6 +1,5 @@
 use crate::decimal::Decimal;
 
-use time::Time;
 use nom::{
     IResult, Parser as _,
     bytes::complete::take_until,
@@ -8,6 +7,7 @@ use nom::{
     combinator::{map_res, opt},
     error::ErrorKind,
 };
+use time::Time;
 
 use super::utils::{parse_hms, parse_number_in_range};
 use crate::{Error, NmeaSentence, SentenceType};

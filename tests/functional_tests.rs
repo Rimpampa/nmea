@@ -1,4 +1,3 @@
-use time::Time;
 use helpers::format_satellites;
 use nmea::{
     sentences::{
@@ -7,6 +6,7 @@ use nmea::{
     },
     *,
 };
+use time::Time;
 
 fn dec(input: &str) -> nmea::Decimal {
     input.parse().unwrap()
@@ -24,7 +24,7 @@ fn test_invalid_datetime() {
 
 #[test]
 fn test_gga_north_west() {
-        let mut nmea = Nmea::default();
+    let mut nmea = Nmea::default();
     nmea.parse("$GPGGA,092750.000,5321.6802,N,00630.3372,W,1,8,1.03,61.7,M,55.2,M,,*76")
         .unwrap();
     assert_eq!(nmea.fix_timestamp().unwrap().second(), 50);
@@ -75,7 +75,7 @@ fn test_gga_invalid() {
 
 #[test]
 fn test_gga_gps() {
-        let mut nmea = Nmea::default();
+    let mut nmea = Nmea::default();
     nmea.parse("$GPGGA,092750.000,5321.6802,S,00630.3372,E,1,8,1.03,61.7,M,55.2,M,,*79")
         .unwrap();
     assert_eq!(nmea.fix_timestamp().unwrap().second(), 50);
@@ -568,7 +568,7 @@ fn test_some_receiver() {
 
 #[test]
 fn test_gll() {
-        let mut nmea = Nmea::default();
+    let mut nmea = Nmea::default();
 
     // Example from https://docs.novatel.com/OEM7/Content/Logs/GPGLL.htm
     nmea.parse("$GPGLL,5107.0013414,N,11402.3279144,W,205412.00,A,A*73")

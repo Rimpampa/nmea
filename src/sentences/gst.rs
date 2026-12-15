@@ -1,8 +1,8 @@
 use crate::decimal::Decimal;
 
 use crate::{Error, SentenceType, parse::NmeaSentence, sentences::utils::parse_hms};
-use time::Time;
 use nom::{IResult, Parser as _, character::complete::char, combinator::opt};
+use time::Time;
 
 /// GST - GPS Pseudorange Noise Statistics
 /// ```text

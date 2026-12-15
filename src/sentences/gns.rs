@@ -1,6 +1,5 @@
 use crate::decimal::Decimal;
 
-use time::Time;
 use nom::{
     IResult, Parser as _,
     bytes::complete::{take_until, take_while},
@@ -8,6 +7,7 @@ use nom::{
     combinator::{map_parser, opt},
     sequence::preceded,
 };
+use time::Time;
 
 use super::{
     FaaModes,

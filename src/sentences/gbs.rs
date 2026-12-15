@@ -1,7 +1,7 @@
 use crate::decimal::Decimal;
 
-use time::Time;
 use nom::{IResult, Parser as _, character::complete::char, combinator::opt};
+use time::Time;
 
 use crate::{
     Error, SentenceType,

@@ -1,12 +1,12 @@
 use crate::decimal::Decimal;
 
-use time::Time;
 use nom::{
     IResult, Parser as _,
     bytes::complete::take_until,
     character::complete::{char, one_of},
     combinator::{map_res, opt},
 };
+use time::Time;
 
 use crate::{
     Error, SentenceType,

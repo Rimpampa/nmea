@@ -1,12 +1,12 @@
 use crate::decimal::Decimal;
 
-use time::Time;
 use nom::{
     IResult, Parser as _,
     character::complete::{anychar, char, one_of},
     combinator::opt,
     sequence::preceded,
 };
+use time::Time;
 
 use super::{FaaMode, faa_mode::parse_faa_mode, nom_parse_failure};
 use crate::{

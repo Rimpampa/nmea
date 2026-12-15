@@ -1,8 +1,8 @@
 use crate::decimal::Decimal;
 
 use arrayvec::ArrayString;
-use time::Time;
 use nom::{Parser as _, bytes::complete::is_not, character::complete::char, combinator::opt};
+use time::Time;
 
 use crate::{
     Error, SentenceType,

@@ -1,7 +1,6 @@
 use core::str;
 
 use arrayvec::ArrayString;
-use time::{Date, Duration, Month, Time};
 use nom::{
     IResult, Parser as _,
     branch::alt,
@@ -10,6 +9,7 @@ use nom::{
     combinator::{all_consuming, eof, map, map_res, opt, recognize},
     sequence::terminated,
 };
+use time::{Date, Duration, Month, Time};
 
 use crate::Error;
 use crate::decimal::{Decimal, SCALE, decimal, parse_decimal};
@@ -47,13 +47,8 @@ pub fn parse_hms(i: &str) -> IResult<&str, Time> {
             // number of nanoseconds within the second.
             let seconds = sec.scaled() / SCALE;
             let nanoseconds = sec.scaled() % SCALE;
-            Time::from_hms_nano(
-                hour as u8,
-                minutes as u8,
-                seconds as u8,
-                nanoseconds as u32,
-            )
-            .map_err(|_| "Invalid time")
+            Time::from_hms_nano(hour as u8, minutes as u8, seconds as u8, nanoseconds as u32)
+                .map_err(|_| "Invalid time")
         },
     )
     .parse(i)
@@ -298,7 +293,7 @@ mod tests {
 
     #[test]
     fn test_parse_hms() {
-                let (_, time) = parse_hms("125619,").unwrap();
+        let (_, time) = parse_hms("125619,").unwrap();
         assert_eq!(time.hour(), 12);
         assert_eq!(time.minute(), 56);
         assert_eq!(time.second(), 19);
@@ -312,7 +307,7 @@ mod tests {
 
     #[test]
     fn test_parse_hms_boundaries() {
-                let (_, time) = parse_hms("000000,").unwrap();
+        let (_, time) = parse_hms("000000,").unwrap();
         assert_eq!((time.hour(), time.minute(), time.second()), (0, 0, 0));
         let (_, time) = parse_hms("235959.999,").unwrap();
         assert_eq!((time.hour(), time.minute(), time.second()), (23, 59, 59));
@@ -389,28 +384,16 @@ mod tests {
     #[test]
     fn test_parse_date() {
         let (_, date) = parse_date("180283").unwrap();
-        assert_eq!(
-            date,
-            date_opt(1983, 2, 18).expect("invalid time")
-        );
+        assert_eq!(date, date_opt(1983, 2, 18).expect("invalid time"));
 
         let (_, date) = parse_date("180299").unwrap();
-        assert_eq!(
-            date,
-            date_opt(1999, 2, 18).expect("invalid time")
-        );
+        assert_eq!(date, date_opt(1999, 2, 18).expect("invalid time"));
 
         let (_, date) = parse_date("311200").unwrap();
-        assert_eq!(
-            date,
-            date_opt(2000, 12, 31).expect("invalid time")
-        );
+        assert_eq!(date, date_opt(2000, 12, 31).expect("invalid time"));
 
         let (_, date) = parse_date("311282").unwrap();
-        assert_eq!(
-            date,
-            date_opt(2082, 12, 31).expect("invalid time")
-        );
+        assert_eq!(date, date_opt(2082, 12, 31).expect("invalid time"));
     }
 
     #[test]

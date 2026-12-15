@@ -1,11 +1,11 @@
 use crate::decimal::Decimal;
 
-use time::{Date, Time};
 use nom::{
     IResult, Parser as _,
     character::complete::{anychar, char, one_of},
     combinator::{cond, map_res, opt},
 };
+use time::{Date, Time};
 
 use crate::{
     Error, SentenceType,
@@ -211,8 +211,8 @@ mod tests {
     }
 
     use super::*;
-    use crate::sentences::utils::date_opt;
     use crate::parse::parse_nmea_sentence;
+    use crate::sentences::utils::date_opt;
 
     #[test]
     fn parse_rmc_v23_all_fields_have_value() {
@@ -334,10 +334,7 @@ mod tests {
             fix_time,
             Some(Time::from_hms_milli(0, 10, 31, 0).expect("invalid time"))
         );
-        assert_eq!(
-            fix_date,
-            Some(date_opt(2017, 1, 10).expect("invalid time"))
-        );
+        assert_eq!(fix_date, Some(date_opt(2017, 1, 10).expect("invalid time")));
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
         assert_eq!(lat.unwrap(), dec("44.068998833"));
         assert_eq!(lon.unwrap(), dec("-121.314337167"));
@@ -371,10 +368,7 @@ mod tests {
             fix_time,
             Some(Time::from_hms_milli(22, 52, 7, 376).expect("invalid time"))
         );
-        assert_eq!(
-            fix_date,
-            Some(date_opt(2022, 11, 1).expect("invalid time"))
-        );
+        assert_eq!(fix_date, Some(date_opt(2022, 11, 1).expect("invalid time")));
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
         assert_eq!(lat.unwrap(), dec("52.53445"));
         assert_eq!(lon.unwrap(), dec("13.427633333"));
