@@ -1,15 +1,7 @@
 use core::str;
 
-use nom::{
-    IResult, Parser as _,
-    branch::alt,
-    bytes::complete::{tag, take, take_until},
-    character::complete::char,
-    combinator::{all_consuming, map_res, opt},
-    sequence::{preceded, terminated},
-};
-
 use cfg_if::cfg_if;
+use nom::error::ErrorKind;
 
 use crate::{Error, SentenceType, sentences::*};
 
@@ -66,46 +58,61 @@ fn parse_hex(data: &str) -> Result<u8, &'static str> {
     u8::from_str_radix(data, 16).map_err(|_| "Failed to parse checksum as hex number")
 }
 
-fn parse_checksum(i: &str) -> IResult<&str, u8> {
-    map_res(preceded(char('*'), take(2usize)), parse_hex).parse(i)
-}
-
-fn parse_sentence_type(i: &str) -> IResult<&str, SentenceType> {
-    map_res(take(3usize), |sentence_type: &str| {
-        SentenceType::try_from(sentence_type).map_err(|_| "Unknown sentence type")
-    })
-    .parse(i)
-}
-
-fn do_parse_nmea_sentence(i: &str) -> IResult<&str, NmeaSentence<'_>> {
-    let (i, talker_id) = preceded(char('$'), take(2usize)).parse(i)?;
-    let (i, message_id) = parse_sentence_type(i)?;
-    let (i, _) = char(',').parse(i)?;
-    let (i, data) = take_until("*").parse(i)?;
-    let (i, checksum) = parse_checksum(i)?;
-
-    Ok((
-        i,
-        NmeaSentence {
-            talker_id,
-            message_id,
-            data,
-            checksum,
-        },
-    ))
-}
-
 pub fn parse_nmea_sentence(sentence: &str) -> core::result::Result<NmeaSentence<'_>, Error<'_>> {
     if sentence.len() > SENTENCE_MAX_LEN {
-        Err(Error::SentenceLength(sentence.len()))
-    } else {
-        Ok(all_consuming(terminated(
-            do_parse_nmea_sentence,
-            opt(alt((tag("\r\n"), tag("\n"), tag("\r")))),
-        ))
-        .parse(sentence)?
-        .1)
+        return Err(Error::SentenceLength(sentence.len()));
     }
+
+    let fail =
+        |input, kind| Error::ParsingError(nom::Err::Error(nom::error::Error::new(input, kind)));
+
+    let bytes = sentence.as_bytes();
+    if bytes.len() < 7 || bytes[0] != b'$' {
+        return Err(fail(sentence, ErrorKind::Char));
+    }
+
+    let talker_id = sentence
+        .get(1..3)
+        .ok_or_else(|| fail(sentence, ErrorKind::Char))?;
+    let message_id = SentenceType::try_from(
+        sentence
+            .get(3..6)
+            .ok_or_else(|| fail(sentence, ErrorKind::MapRes))?,
+    )
+    .map_err(|_| fail(&sentence[3..], ErrorKind::MapRes))?;
+    if bytes[6] != b',' {
+        return Err(fail(&sentence[6..], ErrorKind::Char));
+    }
+
+    let star = bytes[7..]
+        .iter()
+        .position(|&byte| byte == b'*')
+        .map(|position| position + 7)
+        .ok_or_else(|| fail(&sentence[7..], ErrorKind::TakeUntil))?;
+    let data = &sentence[7..star];
+    let checksum_input = &sentence[star + 1..];
+    if checksum_input.len() < 2 {
+        return Err(fail(checksum_input, ErrorKind::Eof));
+    }
+    let checksum =
+        parse_hex(&checksum_input[..2]).map_err(|_| fail(checksum_input, ErrorKind::MapRes))?;
+
+    let tail = &checksum_input[2..];
+    let remaining = tail
+        .strip_prefix("\r\n")
+        .or_else(|| tail.strip_prefix('\n'))
+        .or_else(|| tail.strip_prefix('\r'))
+        .unwrap_or(tail);
+    if !remaining.is_empty() {
+        return Err(fail(remaining, ErrorKind::Eof));
+    }
+
+    Ok(NmeaSentence {
+        talker_id,
+        message_id,
+        data,
+        checksum,
+    })
 }
 
 /// The result of parsing a single NMEA message.
