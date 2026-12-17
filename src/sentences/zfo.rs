@@ -3,9 +3,6 @@ use jiff::SignedDuration;
 use jiff::civil::Time;
 use nom::{Parser as _, bytes::complete::is_not, character::complete::char, combinator::opt};
 
-#[cfg(feature = "serde")]
-use serde_with::As;
-
 use crate::{
     Error, SentenceType,
     parse::{NmeaSentence, TEXT_PARAMETER_MAX_LEN},
@@ -31,7 +28,7 @@ pub struct ZfoData {
     pub fix_time: Option<Time>,
     #[cfg_attr(
         feature = "serde",
-        serde(with = "As::<Option<serde_with::DurationSecondsWithFrac<f64>>>")
+        serde(with = "crate::sentences::utils::serde_duration")
     )]
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_duration: Option<SignedDuration>,
@@ -111,6 +108,27 @@ mod tests {
                 waypoint_id: None,
             },
             run_parse_zfo("$GPZFO,,042359.17,*49").unwrap()
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn test_serde_roundtrip_zfo() {
+        let data = run_parse_zfo("$GPZFO,145832.12,042359.17,WPT*3E").unwrap();
+        let serialized = serde_json::to_string(&data).unwrap();
+        assert!(serialized.contains("\"fix_duration\":15839.17"));
+        assert_eq!(serde_json::from_str::<ZfoData>(&serialized).unwrap(), data);
+
+        let empty = run_parse_zfo("$GPZFO,,,*68").unwrap();
+        let serialized = serde_json::to_string(&empty).unwrap();
+        assert!(serialized.contains("\"fix_duration\":null"));
+        assert_eq!(serde_json::from_str::<ZfoData>(&serialized).unwrap(), empty);
+
+        assert!(
+            serde_json::from_str::<ZfoData>(
+                r#"{"fix_time":null,"fix_duration":1e300,"waypoint_id":null}"#
+            )
+            .is_err()
         );
     }
 

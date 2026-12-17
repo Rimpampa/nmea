@@ -260,6 +260,36 @@ pub(crate) fn parse_until_end(input: &str) -> IResult<&str, &str> {
     all_consuming(terminated(take_while(|_| true), eof)).parse(input)
 }
 
+/// Serde adapter for optional durations encoded as fractional seconds.
+///
+/// This preserves the existing wire format (for example `15839.17` for
+/// 4h 23m 59.17s) used by the waypoint-time sentences.
+#[cfg(feature = "serde")]
+pub(crate) mod serde_duration {
+    use jiff::SignedDuration;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S>(duration: &Option<SignedDuration>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match duration {
+            Some(duration) => serializer.serialize_f64(duration.as_secs_f64()),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<SignedDuration>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        Option::<f64>::deserialize(deserializer)?
+            .map(SignedDuration::try_from_secs_f64)
+            .transpose()
+            .map_err(serde::de::Error::custom)
+    }
+}
+
 #[cfg(test)]
 mod tests {
 

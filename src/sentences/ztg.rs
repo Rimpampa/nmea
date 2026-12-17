@@ -3,9 +3,6 @@ use jiff::SignedDuration;
 use jiff::civil::Time;
 use nom::{Parser as _, bytes::complete::is_not, character::complete::char, combinator::opt};
 
-#[cfg(feature = "serde")]
-use serde_with::As;
-
 use crate::{
     Error, SentenceType,
     parse::{NmeaSentence, TEXT_PARAMETER_MAX_LEN},
@@ -33,7 +30,7 @@ pub struct ZtgData {
     pub fix_time: Option<Time>,
     #[cfg_attr(
         feature = "serde",
-        serde(with = "As::<Option<serde_with::DurationSecondsWithFrac<f64>>>")
+        serde(with = "crate::sentences::utils::serde_duration")
     )]
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_duration: Option<SignedDuration>,
