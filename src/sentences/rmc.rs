@@ -1,4 +1,4 @@
-use chrono::{NaiveDate, NaiveTime};
+use jiff::civil::{Date, Time};
 use nom::{
     IResult, Parser as _,
     character::complete::{anychar, char, one_of},
@@ -80,9 +80,9 @@ pub enum RmcNavigationStatus {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RmcData {
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
-    pub fix_time: Option<NaiveTime>,
+    pub fix_time: Option<Time>,
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
-    pub fix_date: Option<NaiveDate>,
+    pub fix_date: Option<Date>,
     pub status_of_fix: RmcStatusOfFix,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
@@ -219,11 +219,11 @@ mod tests {
         let rmc_data = parse_rmc(s).unwrap();
         assert_eq!(
             rmc_data.fix_time,
-            Some(NaiveTime::from_hms_milli_opt(22, 54, 46, 330).expect("invalid time"))
+            Some(Time::new(22, 54, 46, 330_000_000).expect("invalid time"))
         );
         assert_eq!(
             rmc_data.fix_date,
-            Some(NaiveDate::from_ymd_opt(1994, 11, 19).expect("invalid time"))
+            Some(Date::new(1994, 11, 19).expect("invalid date"))
         );
 
         println!("lat: {}", rmc_data.lat.unwrap());
@@ -266,13 +266,13 @@ mod tests {
 
         assert_eq!(
             fix_time,
-            Some(NaiveTime::from_hms_milli_opt(22, 54, 46, 330).expect("invalid time"))
+            Some(Time::new(22, 54, 46, 330_000_000).expect("invalid time"))
         );
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
 
         assert_eq!(
             fix_date,
-            Some(NaiveDate::from_ymd_opt(1994, 11, 19).expect("invalid time"))
+            Some(Date::new(1994, 11, 19).expect("invalid date"))
         );
         println!("lat: {:?}", lat);
         assert_relative_eq!(lat.unwrap(), 49.0 + 16.45 / 60.);
@@ -334,11 +334,11 @@ mod tests {
             .unwrap();
         assert_eq!(
             fix_time,
-            Some(NaiveTime::from_hms_milli_opt(0, 10, 31, 0).expect("invalid time"))
+            Some(Time::new(0, 10, 31, 0).expect("invalid time"))
         );
         assert_eq!(
             fix_date,
-            Some(NaiveDate::from_ymd_opt(2017, 1, 10).expect("invalid time"))
+            Some(Date::new(2017, 1, 10).expect("invalid date"))
         );
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
         assert_relative_eq!(lat.unwrap(), (44. + 4.13993 / 60.));
@@ -371,11 +371,11 @@ mod tests {
             .unwrap();
         assert_eq!(
             fix_time,
-            Some(NaiveTime::from_hms_milli_opt(22, 52, 7, 376).expect("invalid time"))
+            Some(Time::new(22, 52, 7, 376_000_000).expect("invalid time"))
         );
         assert_eq!(
             fix_date,
-            Some(NaiveDate::from_ymd_opt(2022, 11, 1).expect("invalid time"))
+            Some(Date::new(2022, 11, 1).expect("invalid date"))
         );
         assert_eq!(status_of_fix, RmcStatusOfFix::Autonomous);
         assert_relative_eq!(lat.unwrap(), (52. + 32.067 / 60.));

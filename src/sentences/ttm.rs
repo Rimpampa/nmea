@@ -1,4 +1,4 @@
-use chrono::NaiveTime;
+use jiff::civil::Time;
 use nom::{
     IResult, Parser as _,
     bytes::complete::take_until,
@@ -116,7 +116,7 @@ pub struct TtmData {
     pub is_target_reference: bool,
     /// Time of data
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
-    pub time_of_data: Option<NaiveTime>,
+    pub time_of_data: Option<Time>,
     /// Type of acquisition
     pub type_of_acquisition: Option<TtmTypeOfAcquisition>,
 }
@@ -285,10 +285,7 @@ mod tests {
         assert_eq!(data.target_name.unwrap(), "TGT00");
         assert_eq!(data.target_status.unwrap(), TtmStatus::Tracking);
         assert!(!data.is_target_reference);
-        assert_eq!(
-            data.time_of_data.unwrap(),
-            NaiveTime::from_hms_opt(10, 0, 23).unwrap()
-        );
+        assert_eq!(data.time_of_data.unwrap(), Time::new(10, 0, 23, 0).unwrap());
         assert_eq!(
             data.type_of_acquisition.unwrap(),
             TtmTypeOfAcquisition::Automatic

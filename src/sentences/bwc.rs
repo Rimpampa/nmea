@@ -1,5 +1,5 @@
 use arrayvec::ArrayString;
-use chrono::NaiveTime;
+use jiff::civil::Time;
 use nom::{Parser as _, bytes::complete::is_not, character::complete::char, combinator::opt};
 
 use crate::{
@@ -23,7 +23,7 @@ use crate::{
 #[derive(Debug, PartialEq)]
 pub struct BwcData {
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
-    pub fix_time: Option<NaiveTime>,
+    pub fix_time: Option<Time>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
     pub true_bearing: Option<f32>,
@@ -132,7 +132,7 @@ mod tests {
 
         assert_eq!(
             data.fix_time,
-            Some(NaiveTime::from_hms_opt(22, 5, 16).expect("invalid time"))
+            Some(Time::new(22, 5, 16, 0).expect("invalid time"))
         );
         assert_relative_eq!(data.latitude.unwrap(), 51. + 30.02 / 60.);
         assert_relative_eq!(data.longitude.unwrap(), -46.34 / 60.0);
@@ -152,7 +152,7 @@ mod tests {
 
         assert_eq!(
             BwcData {
-                fix_time: Some(NaiveTime::from_hms_opt(8, 18, 37).expect("invalid time")),
+                fix_time: Some(Time::new(8, 18, 37, 0).expect("invalid time")),
                 latitude: None,
                 longitude: None,
                 true_bearing: None,
