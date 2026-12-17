@@ -26,13 +26,11 @@ use super::utils::array_string;
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, PartialEq, Eq)]
 pub struct ZtgData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_time: Option<Time>,
     #[cfg_attr(
         feature = "serde",
         serde(with = "crate::sentences::utils::serde_duration")
     )]
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_duration: Option<SignedDuration>,
     #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub waypoint_id: Option<ArrayString<TEXT_PARAMETER_MAX_LEN>>,

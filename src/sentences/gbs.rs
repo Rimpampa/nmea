@@ -20,7 +20,6 @@ use crate::{
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GbsData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub time: Option<Time>,
     pub lat_error: Option<f64>,
     pub lon_error: Option<f64>,

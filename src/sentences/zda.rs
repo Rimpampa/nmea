@@ -33,7 +33,6 @@ use super::utils::{parse_num, parse_number_in_range};
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ZdaData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub utc_time: Option<Time>,
     pub day: Option<u8>,
     pub month: Option<u8>,

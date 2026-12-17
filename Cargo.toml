@@ -66,7 +66,7 @@ serde = [
 ]
 
 ## Enable derives of `defmt@1.0` formatting for embedded platforms
-defmt = ["dep:defmt", "heapless/defmt"]
+defmt = ["dep:defmt", "heapless/defmt", "jiff/defmt"]
 
 ## Enable the documentation of features (disabled by default to remove unnecessary to the functionality dependencies)
 features-docs = ["dep:document-features"]

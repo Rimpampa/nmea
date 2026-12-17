@@ -24,7 +24,6 @@ use nom::{IResult, Parser as _, character::complete::char, combinator::opt};
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, PartialEq)]
 pub struct GstData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub time: Option<Time>,
     pub rms_sd: Option<f32>,
     pub ellipse_semi_major_sd: Option<f32>,

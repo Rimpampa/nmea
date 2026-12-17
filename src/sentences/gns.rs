@@ -27,7 +27,6 @@ use crate::{Error, SentenceType, parse::NmeaSentence};
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, PartialEq)]
 pub struct GnsData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_time: Option<Time>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,

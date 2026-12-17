@@ -22,7 +22,6 @@ use crate::{
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
 #[derive(Debug, PartialEq)]
 pub struct BwcData {
-    #[cfg_attr(feature = "defmt", defmt(Debug2Format))]
     pub fix_time: Option<Time>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
